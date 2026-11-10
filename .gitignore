@@ -12,5 +12,8 @@ replit.nix
 .quartz/
 quartz/cli/tui/dist/
 .turbo/
+
+# nix related
 /.envrc
 /.direnv/
+result
