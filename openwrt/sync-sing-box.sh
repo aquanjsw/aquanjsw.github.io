@@ -60,4 +60,5 @@ fi
 
 url="https://github.com/SagerNet/sing-box/releases/download/v${upstream_version}/sing-box_${upstream_version}_openwrt_${arch}.apk"
 
-curl -sLO --output-dir "$base_dir" "$url"
+apk_version=$(echo "$upstream_version" | sed -E 's/-([a-z]+)\.([0-9]+)/_\1\2/')
+curl -sL --output-dir "$base_dir" "$url" -o "sing-box-${apk_version}-r0.apk"
