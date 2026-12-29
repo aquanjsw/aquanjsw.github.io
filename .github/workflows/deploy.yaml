@@ -44,6 +44,32 @@ jobs:
         run: npx quartz plugin install
       - name: Build Quartz
         run: npx quartz build
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sync OpenWrt Feed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEY_CONTENT: ${{ secrets.OPENWRT_FEED_SIGN_KEY }}
+        run: |
+          # Create a temporary file for the key
+          KEY_FILE=$(mktemp)
+          echo "$KEY_CONTENT" > "$KEY_FILE"
+          export FEED_KEYFILE="$KEY_FILE"
+
+          # Create the feed directory
+          FEED_DIR="public/openwrt"
+          mkdir -p "$FEED_DIR"
+
+          # Run the sync command
+          nix run .#openwrtSync -- -a x86_64 -b "$FEED_DIR"
+          rm -f "$KEY_FILE"
+
+          # Copy the public key to the feed directory
+          cp openwrt/*.pub.pem "$FEED_DIR"
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

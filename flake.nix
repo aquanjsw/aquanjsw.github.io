@@ -24,5 +24,17 @@
             ];
           };
       });
+      apps = forAllSystems (
+        system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+        in
+        {
+          openwrtSync = {
+            type = "app";
+            program = "${pkgs.callPackage ./openwrt/package.nix { }}/bin/openwrt-feed-sync";
+          };
+        }
+      );
     };
 }
