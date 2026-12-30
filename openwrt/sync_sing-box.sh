@@ -8,7 +8,8 @@ DB_PATH="$ROOT/packages.adb"
 
 sync() {
   local name="$1"
-  local upstream_version="$2"
+  local replaces="$2"
+  local upstream_version="$3"
   local local_version=""
 
   if [ -f "$DB_PATH" ]; then
@@ -35,7 +36,8 @@ sync() {
   local src_opts
   readarray -d '' -t src_opts < <(apk adbdump "$src" | to_mkpkg_opts.py \
     --info "name:$name" \
-    --info "provides:sing-box-any")
+    --info "provides:sing-box-any" \
+    --info "replaces:$replaces")
   local version
   version=$(apk adbdump "$src" | yq -r '.info.version')
   apk --root "$APK_ROOT_DIR" mkpkg "${src_opts[@]}" \
@@ -82,5 +84,5 @@ cat > "$APK_ROOT_DIR/etc/group" <<EOF
 root:x:$(id -g):root
 EOF
 
-sync sing-box "$UPSTREAM_VERSION"
-sync sing-box-dev "$UPSTREAM_VERSION_DEV"
+sync sing-box 'sing-box-dev sing-box-tiny' "$UPSTREAM_VERSION"
+sync sing-box-dev 'sing-box sing-box-tiny' "$UPSTREAM_VERSION_DEV"
