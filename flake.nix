@@ -3,38 +3,43 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
+    flake-utils.url = "github:numtide/flake-utils";
   };
 
   outputs =
-    { nixpkgs, ... }:
-    let
-      inherit (nixpkgs) lib;
-      forAllSystems = lib.genAttrs lib.systems.flakeExposed;
-    in
-    {
-      devShells = forAllSystems (system: {
-        default =
-          let
-            pkgs = import nixpkgs { inherit system; };
-          in
-          pkgs.mkShellNoCC {
-            name = "github-pages-dev";
-            buildInputs = [
-              pkgs.nodejs
-            ];
+    { nixpkgs, flake-utils, ... }:
+    flake-utils.lib.eachDefaultSystem (
+      system:
+      let
+        pkgs = import nixpkgs { inherit system; };
+        inherit (flake-utils.lib) mkApp;
+        pythonEnv = pkgs.python3.withPackages (
+          ps: with ps; [
+            pyyaml
+          ]
+        );
+      in
+      rec {
+        devShells.default = pkgs.mkShellNoCC {
+          name = "github-pages-dev";
+          buildInputs = with pkgs; [
+            nodejs
+            pythonEnv
+            packages.apk-tools
+            yq
+          ];
+        };
+        apps.openwrt-feed-sync = mkApp { drv = pkgs.callPackage ./openwrt/package.nix { }; };
+        packages.apk-tools = pkgs.apk-tools.overrideAttrs (prevAttrs: rec {
+          version = "3.0.15";
+          src = pkgs.fetchFromGitLab {
+            domain = "gitlab.alpinelinux.org";
+            owner = "alpine";
+            repo = "apk-tools";
+            rev = "v${version}";
+            hash = "sha256-XzfDRbfxOFoVlXyjdpm/pVtv3TTcLBFCiODgvIPgVdg=";
           };
-      });
-      apps = forAllSystems (
-        system:
-        let
-          pkgs = import nixpkgs { inherit system; };
-        in
-        {
-          openwrtSync = {
-            type = "app";
-            program = "${pkgs.callPackage ./openwrt/package.nix { }}/bin/openwrt-feed-sync";
-          };
-        }
-      );
-    };
+        });
+      }
+    );
 }
